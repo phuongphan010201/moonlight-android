@@ -143,9 +143,34 @@ void BridgeDrCleanup(void) {
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeDrCleanupMethod);
 }
 
+// Apollo-LL: smoothed capture (host) -> enqueue (client) latency in us, 0 = unknown.
+// Uses the TIME_SYNC clock offset, so it covers host processing + network + depacketization.
+static volatile int64_t CaptureToEnqueueUs;
+
+static void updateCaptureToEnqueue(PDECODE_UNIT decodeUnit) {
+    int64_t offsetUs;
+    if (decodeUnit->presentationTimeMs == 0 || !LiGetHostClockOffsetUs(&offsetUs, NULL)) {
+        return;
+    }
+
+    int64_t captureClientUs = (int64_t)decodeUnit->presentationTimeMs * 1000 + offsetUs;
+    int64_t latencyUs = (int64_t)LiGetMicroseconds() - captureClientUs;
+    if (latencyUs <= 0 || latencyUs > 1000000) {
+        return;  // Clock offset not settled yet
+    }
+    CaptureToEnqueueUs = CaptureToEnqueueUs == 0 ? latencyUs : (CaptureToEnqueueUs * 7 + latencyUs) / 8;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getCaptureToEnqueueUs(JNIEnv *env, jclass clazz) {
+    return (jlong) CaptureToEnqueueUs;
+}
+
 int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
     JNIEnv* env = GetThreadEnv();
     int ret;
+
+    updateCaptureToEnqueue(decodeUnit);
 
     // Increase the size of our frame data buffer if our frame won't fit
     if ((*env)->GetArrayLength(env, DecodedFrameBuffer) < decodeUnit->fullLength) {
@@ -451,6 +476,27 @@ hasFastAes() {
     }
 }
 
+// Apollo-LL options for the next connection (see MoonBridge.setApolloStreamOptions())
+static uint32_t ApolloClientFeatureFlags;
+static int ApolloQualityMode;
+static int ApolloQualityMinFps;
+static int ApolloQualityMinHeight;
+static int ApolloAudioRoute;
+static int ApolloAudioHostVolume = -1;
+
+JNIEXPORT void JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_setApolloStreamOptions(JNIEnv *env, jclass clazz,
+                                                                  jint clientFeatureFlags, jint qualityMode,
+                                                                  jint minFps, jint minHeight,
+                                                                  jint audioRoute, jint hostVolume) {
+    ApolloClientFeatureFlags = (uint32_t)clientFeatureFlags;
+    ApolloQualityMode = qualityMode;
+    ApolloQualityMinFps = minFps;
+    ApolloQualityMinHeight = minHeight;
+    ApolloAudioRoute = audioRoute;
+    ApolloAudioHostVolume = hostVolume;
+}
+
 JNIEXPORT jint JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_startConnection(JNIEnv *env, jclass clazz,
                                                            jstring address, jstring appVersion, jstring gfeVersion,
@@ -462,6 +508,8 @@ Java_com_limelight_nvstream_jni_MoonBridge_startConnection(JNIEnv *env, jclass c
                                                            jbyteArray riAesKey, jbyteArray riAesIv,
                                                            jint videoCapabilities,
                                                            jint colorSpace, jint colorRange) {
+    CaptureToEnqueueUs = 0;
+
     SERVER_INFORMATION serverInfo = {
             .address = (*env)->GetStringUTFChars(env, address, 0),
             .serverInfoAppVersion = (*env)->GetStringUTFChars(env, appVersion, 0),
@@ -481,7 +529,13 @@ Java_com_limelight_nvstream_jni_MoonBridge_startConnection(JNIEnv *env, jclass c
             .clientRefreshRateX100 = clientRefreshRateX100,
             .encryptionFlags = ENCFLG_AUDIO,
             .colorSpace = colorSpace,
-            .colorRange = colorRange
+            .colorRange = colorRange,
+            .apolloClientFeatureFlags = ApolloClientFeatureFlags,
+            .apolloQualityMode = ApolloQualityMode,
+            .apolloQualityMinFps = ApolloQualityMinFps,
+            .apolloQualityMinHeight = ApolloQualityMinHeight,
+            .apolloAudioRoute = ApolloAudioRoute,
+            .apolloAudioHostVolume = ApolloAudioHostVolume,
     };
 
     jbyte* riAesKeyBuf = (*env)->GetByteArrayElements(env, riAesKey, NULL);

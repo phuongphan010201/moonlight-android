@@ -270,3 +270,97 @@ Java_com_limelight_nvstream_jni_MoonBridge_guessControllerHasShareButton(JNIEnv 
     // Xbox Elite and DualSense Edge controllers have paddles
     return SDL_IsJoystickXboxSeriesX(vendorId, productId);
 }
+// ---- Apollo-LL: Smart Quality Auto + Audio Routing ----
+
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getApolloFeatureFlags(JNIEnv *env, jclass clazz) {
+    return (jint) LiGetApolloFeatureFlags();
+}
+
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_sendQualityMode(JNIEnv *env, jclass clazz,
+                                                          jint mode, jint minFps, jint minHeight, jint maxBitrateKbps) {
+    return LiSendQualityMode((uint8_t) mode, (uint16_t) minFps, (uint16_t) minHeight, (uint32_t) maxBitrateKbps);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_sendAudioRoute(JNIEnv *env, jclass clazz,
+                                                         jint route, jint hostVolume, jint hostDelayMs, jint clientLatencyMs) {
+    return LiSendAudioRoute((uint8_t) route, (uint8_t) hostVolume, (int16_t) hostDelayMs, (uint16_t) clientLatencyMs);
+}
+
+// Returns null until the host sent its first QUALITY_STATE. Layout documented in MoonBridge.java.
+JNIEXPORT jintArray JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getQualityState(JNIEnv *env, jclass clazz) {
+    APOLLO_QUALITY_STATE st;
+    if (!LiGetQualityState(&st)) {
+        return NULL;
+    }
+
+    jint values[] = {
+        st.mode, st.reason, st.fecPercent, (jint) st.targetVideoKbps, (jint) st.wireKbps,
+        (jint) st.capacityEstKbps, st.encodeWidth, st.encodeHeight, st.fps, st.rung,
+        st.presetLevel, st.flags, st.hostLossPermille, st.hostEncodeMsP95x10, st.queueDelayMsx10,
+    };
+    jintArray array = (*env)->NewIntArray(env, sizeof(values) / sizeof(values[0]));
+    if (array != NULL) {
+        (*env)->SetIntArrayRegion(env, array, 0, sizeof(values) / sizeof(values[0]), values);
+    }
+    return array;
+}
+
+// Returns null until the host sent its first AUDIO_ROUTE_STATE. Layout documented in MoonBridge.java.
+JNIEXPORT jlongArray JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getAudioRouteState(JNIEnv *env, jclass clazz) {
+    APOLLO_AUDIO_ROUTE_STATE st;
+    if (!LiGetAudioRouteState(&st)) {
+        return NULL;
+    }
+
+    jlong values[] = { st.route, st.hostVolume, st.flags, st.hostRenderLatencyMs, st.hostDelayMs, st.audioTs0VideoUs };
+    jlongArray array = (*env)->NewLongArray(env, sizeof(values) / sizeof(values[0]));
+    if (array != NULL) {
+        (*env)->SetLongArrayRegion(env, array, 0, sizeof(values) / sizeof(values[0]), values);
+    }
+    return array;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getNetQualityStats(JNIEnv *env, jclass clazz) {
+    LI_NET_QUALITY_STATS st;
+    LiGetNetQualityStats(&st);
+
+    jint values[] = {
+        (jint) st.jitterUs, (jint) st.owdQueueUs, st.owdSlopeUsPerS, (jint) st.goodputKbps,
+        (jint) st.capacityKbps, (jint) st.lossPermille, (jint) st.framesLostNet,
+    };
+    jintArray array = (*env)->NewIntArray(env, sizeof(values) / sizeof(values[0]));
+    if (array != NULL) {
+        (*env)->SetIntArrayRegion(env, array, 0, sizeof(values) / sizeof(values[0]), values);
+    }
+    return array;
+}
+
+JNIEXPORT void JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_setClientMetrics(JNIEnv *env, jclass clazz,
+                                                           jint decodeUsP50x10, jint renderQueueDepth,
+                                                           jint framesDroppedClient, jint audioOutLatencyMs,
+                                                           jint wifiLinkMbps, jint wifiRssiDbm, jint flags) {
+    LiSetClientMetrics((uint16_t) decodeUsP50x10, (uint16_t) renderQueueDepth, (uint16_t) framesDroppedClient,
+                       (uint16_t) audioOutLatencyMs, (uint16_t) wifiLinkMbps, (int8_t) wifiRssiDbm, (uint8_t) flags);
+}
+
+// Long.MIN_VALUE when the offset is not known yet
+JNIEXPORT jlong JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getHostClockOffsetUs(JNIEnv *env, jclass clazz) {
+    int64_t offset;
+    if (!LiGetHostClockOffsetUs(&offset, NULL)) {
+        return (jlong) INT64_MIN;
+    }
+    return (jlong) offset;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_getMicroseconds(JNIEnv *env, jclass clazz) {
+    return (jlong) LiGetMicroseconds();
+}

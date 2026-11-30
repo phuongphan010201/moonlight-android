@@ -3,8 +3,10 @@ package com.limelight.binding.audio;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioTimestamp;
 import android.media.AudioTrack;
 import android.media.audiofx.AudioEffect;
 import android.os.Build;
@@ -20,9 +22,122 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
     private AudioTrack track;
 
+    // ---- Apollo-LL audio routing ----
+    private final AudioRouteManager routeManager;
+    private volatile int routeTarget = AudioRouteManager.TARGET_AUTO;
+    private volatile float volume = 1.0f;
+    private volatile boolean muted = false;
+    private int sampleRate;
+    private int channelCount = 2;
+    private long framesWritten;
+    private long lastLatencyCheckNs;
+    private final AudioTimestamp audioTimestamp = new AudioTimestamp();
+    private volatile int outputLatencyMs = -1;  // AudioTrack buffer + device latency, -1 = unknown
+
     public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
         this.context = context;
         this.enableAudioFx = enableAudioFx;
+        this.routeManager = new AudioRouteManager(context);
+    }
+
+    /**
+     * Apollo-LL: select the output device and the client volume. Safe to call from any thread
+     * at any time; the stream keeps decoding while muted so un-muting is instantaneous.
+     *
+     * @param target AudioRouteManager.TARGET_*
+     * @param volume 0.0 - 1.0
+     * @param muted true when only the host speakers should play
+     */
+    public void setRoute(int target, float volume, boolean muted) {
+        this.routeTarget = target;
+        this.volume = Math.max(0f, Math.min(1f, volume));
+        this.muted = muted;
+        applyRoute();
+    }
+
+    private void applyRoute() {
+        AudioTrack t = track;
+        if (t == null) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                AudioDeviceInfo device = routeManager.findDevice(routeTarget);
+                if (routeTarget != AudioRouteManager.TARGET_AUTO && device == null) {
+                    LimeLog.warning("Requested audio output not connected, letting Android route");
+                }
+                t.setPreferredDevice(device);
+            }
+            // AudioTrack ramps volume changes internally, so this doesn't click
+            t.setVolume(muted ? 0f : volume);
+        } catch (Exception e) {
+            LimeLog.warning("Failed to apply audio route: " + e.getMessage());
+        }
+        // The output path changed: measure the latency again
+        outputLatencyMs = -1;
+    }
+
+    public AudioRouteManager getRouteManager() {
+        return routeManager;
+    }
+
+    /** Measured output latency (AudioTrack buffer + device), -1 when unknown. */
+    public int getOutputLatencyMs() {
+        return outputLatencyMs;
+    }
+
+    /** Total client audio latency: queued in moonlight-common-c + AudioTrack/device output. */
+    public int getClientAudioLatencyMs() {
+        int output = outputLatencyMs;
+        return output < 0 ? -1 : output + MoonBridge.getPendingAudioDuration();
+    }
+
+    public boolean isMuted() {
+        return muted;
+    }
+
+    /** Description of the device Android actually routes to. */
+    public String getRoutedDeviceDescription() {
+        AudioTrack t = track;
+        if (t != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            AudioDeviceInfo routed = t.getRoutedDevice();
+            if (routed != null) {
+                return AudioRouteManager.describe(routed);
+            }
+        }
+        return AudioRouteManager.describe(routeManager.findDevice(routeTarget));
+    }
+
+    public boolean isBluetoothOutput() {
+        AudioTrack t = track;
+        if (t != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            AudioDeviceInfo routed = t.getRoutedDevice();
+            return routed != null && AudioRouteManager.isBluetoothType(routed.getType());
+        }
+        return routeTarget == AudioRouteManager.TARGET_BLUETOOTH && routeManager.isBluetoothConnected();
+    }
+
+    // Called on the audio thread after each write. Cheap: samples the timestamp twice a second.
+    private void updateOutputLatency() {
+        long now = System.nanoTime();
+        if (now - lastLatencyCheckNs < 500_000_000L || sampleRate == 0) {
+            return;
+        }
+        lastLatencyCheckNs = now;
+
+        try {
+            if (track.getTimestamp(audioTimestamp)) {
+                // The newest written frame plays (framesWritten - framePosition) frames after the
+                // frame presented at audioTimestamp.nanoTime.
+                long playAtNs = audioTimestamp.nanoTime + (framesWritten - audioTimestamp.framePosition) * 1_000_000_000L / sampleRate;
+                long latencyMs = (playAtNs - now) / 1_000_000L;
+                if (latencyMs >= 0 && latencyMs < 2000) {
+                    int previous = outputLatencyMs;
+                    outputLatencyMs = previous < 0 ? (int) latencyMs : (int) ((previous * 3 + latencyMs) / 4);
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private AudioTrack createAudioTrack(int channelConfig, int sampleRate, int bufferSize, boolean lowLatency) {
@@ -93,6 +208,9 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
         LimeLog.info("Audio channel config: "+String.format("0x%X", channelConfig));
 
+        this.sampleRate = sampleRate;
+        this.channelCount = audioConfiguration.channelCount;
+
         bytesPerFrame = audioConfiguration.channelCount * samplesPerFrame * 2;
 
         // We're not supposed to request less than the minimum
@@ -160,6 +278,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
             try {
                 track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);
+                applyRoute();
                 track.play();
 
                 // Successfully created working AudioTrack. We're done here.
@@ -193,6 +312,8 @@ public class AndroidAudioRenderer implements AudioRenderer {
             // of pending audio data, so we do the above check to be able to bound
             // latency at 40 ms in that situation.
             track.write(audioData, 0, audioData.length);
+            framesWritten += audioData.length / channelCount;
+            updateOutputLatency();
         }
         else {
             LimeLog.info("Too much pending audio data: " + MoonBridge.getPendingAudioDuration() +" ms");

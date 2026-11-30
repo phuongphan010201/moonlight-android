@@ -456,6 +456,12 @@ public class NvConnection {
                 // we must not invoke that functionality in parallel.
                 synchronized (MoonBridge.class) {
                     MoonBridge.setupBridge(videoDecoderRenderer, audioRenderer, connectionListener);
+                    MoonBridge.setApolloStreamOptions(context.streamConfig.getApolloClientFeatureFlags(),
+                            context.streamConfig.getQualityMode(),
+                            context.streamConfig.getQualityMinFps(),
+                            context.streamConfig.getQualityMinHeight(),
+                            context.streamConfig.getAudioRoute(),
+                            context.streamConfig.getAudioHostVolume());
                     int ret = MoonBridge.startConnection(context.serverAddress.address,
                             context.serverAppVersion, context.serverGfeVersion, context.rtspSessionUrl,
                             context.serverCodecModeSupport,
@@ -479,6 +485,23 @@ public class NvConnection {
                 }
             }
         }).start();
+    }
+
+    /** Apollo-LL: change the Smart Quality mode during the stream. */
+    public boolean setQualityMode(int mode) {
+        if (isMonkey) {
+            return false;
+        }
+        return MoonBridge.sendQualityMode(mode, context.streamConfig.getQualityMinFps(),
+                context.streamConfig.getQualityMinHeight(), 0) == 0;
+    }
+
+    /** Apollo-LL: change the audio route during the stream. */
+    public boolean setAudioRoute(int route, int hostVolume, int hostDelayMs, int clientLatencyMs) {
+        if (isMonkey) {
+            return false;
+        }
+        return MoonBridge.sendAudioRoute(route, hostVolume, hostDelayMs, clientLatencyMs) == 0;
     }
 
     public void sendExecServerCmd(final int cmdId) {

@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import com.limelight.binding.input.GameInputDevice;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.KeyConfigHelper;
 import com.limelight.utils.KeyMapper;
@@ -271,6 +272,68 @@ public class GameMenu implements Game.GameMenuCallbacks {
         showMenuDialog(getString(R.string.game_menu_advanced), options.toArray(new MenuOption[options.size()]));
     }
 
+    /** Apollo-LL: pick the Smart Quality mode during the stream. */
+    private void showSmartQualityMenu() {
+        final com.limelight.apollo.ApolloLowLatency apollo = game.getApolloLowLatency();
+        if (apollo == null) {
+            return;
+        }
+        if (!apollo.hostSupportsSmartQuality()) {
+            Toast.makeText(game, R.string.apollo_host_not_supported, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        int current = apollo.getQualityMode();
+        int[] modes = {MoonBridge.APOLLO_QUALITY_MODE_AGGRESSIVE, MoonBridge.APOLLO_QUALITY_MODE_BALANCED, MoonBridge.APOLLO_QUALITY_MODE_OFF};
+        int[] labels = {R.string.apollo_sq_mode_aggressive, R.string.apollo_sq_mode_balanced, R.string.apollo_sq_mode_off};
+
+        List<MenuOption> options = new ArrayList<>();
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            String label = (mode == current ? "✓ " : "   ") + getString(labels[i]);
+            options.add(new MenuOption(label, true, () -> apollo.setQualityMode(mode)));
+        }
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        showMenuDialog(getString(R.string.apollo_sq_title), options.toArray(new MenuOption[0]));
+    }
+
+    /** Apollo-LL: pick where the audio plays during the stream (seamless switch). */
+    private void showAudioRouteMenu() {
+        final com.limelight.apollo.ApolloLowLatency apollo = game.getApolloLowLatency();
+        if (apollo == null) {
+            return;
+        }
+
+        String current = apollo.getAudioRoute();
+        String[] routes = {
+                com.limelight.apollo.ApolloLowLatency.ROUTE_BOTH,
+                com.limelight.apollo.ApolloLowLatency.ROUTE_PHONE,
+                com.limelight.apollo.ApolloLowLatency.ROUTE_PC,
+                com.limelight.apollo.ApolloLowLatency.ROUTE_BLUETOOTH,
+                com.limelight.apollo.ApolloLowLatency.ROUTE_BLUETOOTH_PC,
+        };
+        int[] labels = {
+                R.string.apollo_audio_route_both, R.string.apollo_audio_route_phone, R.string.apollo_audio_route_pc,
+                R.string.apollo_audio_route_bluetooth, R.string.apollo_audio_route_bluetooth_pc,
+        };
+
+        List<MenuOption> options = new ArrayList<>();
+        for (int i = 0; i < routes.length; i++) {
+            final String route = routes[i];
+            String label = (route.equals(current) ? "✓ " : "   ") + getString(labels[i]);
+            options.add(new MenuOption(label, true, () -> {
+                if (!apollo.hostSupportsAudioRouting() && !com.limelight.apollo.ApolloLowLatency.ROUTE_PHONE.equals(route)
+                        && !com.limelight.apollo.ApolloLowLatency.ROUTE_BLUETOOTH.equals(route)) {
+                    // Stock hosts: only the client side (device / mute) can change during the stream
+                    Toast.makeText(game, R.string.apollo_audio_host_not_supported, Toast.LENGTH_LONG).show();
+                }
+                apollo.setAudioRoute(route);
+            }));
+        }
+        options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+        showMenuDialog(getString(R.string.apollo_audio_route_title), options.toArray(new MenuOption[0]));
+    }
+
     private void showServerCmd(ArrayList<String> serverCmds) {
         List<MenuOption> options = new ArrayList<>();
 
@@ -324,6 +387,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
             options.add(new MenuOption(getString(R.string.game_menu_rotate_screen), true,
                     game::rotateScreen));
         }
+
+        options.add(new MenuOption(getString(R.string.apollo_sq_title), true,
+                () -> {
+                    hideMenu();
+                    showSmartQualityMenu();
+                }));
+
+        options.add(new MenuOption(getString(R.string.apollo_audio_route_title), true,
+                () -> {
+                    hideMenu();
+                    showAudioRouteMenu();
+                }));
 
         options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
                 () -> showAdvancedMenu(device)));

@@ -743,4 +743,37 @@
 
     <string name="title_checkbox_full_screen">Enable Full Screen</string>
     <string name="summary_checkbox_full_screen">Hide system bars with immersive mode</string>
+
+    <!-- Apollo-LL: Smart Quality Auto + Audio Routing -->
+    <string name="category_apollo_ll">Apollo Low Latency</string>
+    <string name="title_smart_quality_mode">Smart Quality Auto</string>
+    <string name="summary_smart_quality_mode">The host adapts bitrate, FEC, FPS and resolution to the network in real time. Requires an Apollo-LL host; the bitrate setting becomes the ceiling.</string>
+    <string name="apollo_sq_title">Smart Quality</string>
+    <string name="apollo_sq_mode_aggressive">Aggressive Low Latency</string>
+    <string name="apollo_sq_mode_balanced">Balanced</string>
+    <string name="apollo_sq_mode_off">Off (fixed bitrate)</string>
+    <string name="title_sq_min_fps">Smart Quality: minimum FPS</string>
+    <string name="summary_sq_min_fps">Lowest frame rate the host may fall back to on a bad network</string>
+    <string name="title_sq_min_height">Smart Quality: minimum resolution</string>
+    <string name="summary_sq_min_height">Lowest resolution the host may fall back to (needs a decoder with adaptive playback)</string>
+    <string name="title_sq_overlay">Show network quality in the performance overlay</string>
+    <string name="summary_sq_overlay">RTT, bitrate, FPS, packet loss, jitter, queueing delay and audio latency</string>
+    <string name="apollo_host_default">Host default</string>
+    <string name="apollo_host_not_supported">This host doesn't support Smart Quality (Apollo-LL host required)</string>
+    <string name="title_audio_route">Audio output</string>
+    <string name="summary_audio_route">Where the stream audio plays. Can be changed during the stream from the game menu without interruption.</string>
+    <string name="apollo_audio_route_title">Audio output</string>
+    <string name="apollo_audio_route_both">Phone + PC</string>
+    <string name="apollo_audio_route_phone">Phone speaker only</string>
+    <string name="apollo_audio_route_pc">PC speakers only</string>
+    <string name="apollo_audio_route_bluetooth">Bluetooth device (phone)</string>
+    <string name="apollo_audio_route_bluetooth_pc">Bluetooth device + PC</string>
+    <string name="apollo_audio_host_not_supported">This host can't switch its speakers during the stream; only the phone side changed</string>
+    <string name="title_volume_phone">Phone volume</string>
+    <string name="summary_volume_phone">Stream volume on this device (independent from the system volume)</string>
+    <string name="title_volume_pc">PC speaker volume</string>
+    <string name="summary_volume_pc">Volume of the PC speaker path (Apollo-LL host with a virtual audio sink)</string>
+    <string name="title_audio_sync_pc">Sync PC speakers with the phone</string>
+    <string name="summary_audio_sync_pc">Delay the PC speakers by the phone's audio latency to avoid echo when both play in the same room</string>
+    <string name="suffix_percent">%</string>
 </resources>

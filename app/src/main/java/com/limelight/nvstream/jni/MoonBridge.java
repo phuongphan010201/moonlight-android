@@ -352,6 +352,78 @@ public class MoonBridge {
 
     public static native void stopConnection();
 
+    // ---- Apollo-LL: Smart Quality Auto + Audio Routing (constants mirror ApolloExt.h) ----
+
+    public static final int APOLLO_FF_SMART_QUALITY = 0x01;
+    public static final int APOLLO_FF_AUDIO_ROUTING = 0x02;
+    public static final int APOLLO_FF_AUDIO_SEAMLESS = 0x04;
+    public static final int APOLLO_FF_TIME_SYNC = 0x08;
+
+    public static final int APOLLO_CFF_NET_REPORT = 0x01;
+    public static final int APOLLO_CFF_DYNAMIC_RESOLUTION = 0x02;
+    public static final int APOLLO_CFF_QUALITY_STATE = 0x04;
+    public static final int APOLLO_CFF_AUDIO_ROUTE = 0x08;
+
+    public static final int APOLLO_QUALITY_MODE_OFF = 0;
+    public static final int APOLLO_QUALITY_MODE_BALANCED = 1;
+    public static final int APOLLO_QUALITY_MODE_AGGRESSIVE = 2;
+
+    public static final int APOLLO_AUDIO_ROUTE_BOTH = 0;
+    public static final int APOLLO_AUDIO_ROUTE_CLIENT = 1;
+    public static final int APOLLO_AUDIO_ROUTE_HOST = 2;
+
+    public static final int APOLLO_AUDIO_ROUTE_FLAG_MIXER = 0x01;
+    public static final int APOLLO_AUDIO_ROUTE_FLAG_HOST_RENDER = 0x02;
+    public static final int APOLLO_AUDIO_ROUTE_FLAG_ROUTE_UNSUPPORTED = 0x04;
+
+    public static final int APOLLO_NET_REPORT_FLAG_WIFI = 0x01;
+    public static final int APOLLO_NET_REPORT_FLAG_BT_AUDIO = 0x02;
+
+    /** Options sent to the host in the next startConnection() (x-apollo-* SDP attributes). */
+    public static native void setApolloStreamOptions(int clientFeatureFlags, int qualityMode,
+                                                     int minFps, int minHeight,
+                                                     int audioRoute, int hostVolume);
+
+    /** APOLLO_FF_* advertised by the host, 0 for stock Apollo/Sunshine hosts. */
+    public static native int getApolloFeatureFlags();
+
+    public static native int sendQualityMode(int mode, int minFps, int minHeight, int maxBitrateKbps);
+
+    /** hostVolume 0-100 or 0xFF to keep; hostDelayMs -1 = auto, 0 = off. */
+    public static native int sendAudioRoute(int route, int hostVolume, int hostDelayMs, int clientLatencyMs);
+
+    // Indexes of getQualityState()
+    public static final int QS_MODE = 0, QS_REASON = 1, QS_FEC = 2, QS_VIDEO_KBPS = 3, QS_WIRE_KBPS = 4,
+            QS_CAPACITY_KBPS = 5, QS_WIDTH = 6, QS_HEIGHT = 7, QS_FPS = 8, QS_RUNG = 9, QS_PRESET = 10,
+            QS_FLAGS = 11, QS_HOST_LOSS_PERMILLE = 12, QS_HOST_ENCODE_MS_X10 = 13, QS_QUEUE_DELAY_MS_X10 = 14;
+    /** Latest QUALITY_STATE from the host, or null. */
+    public static native int[] getQualityState();
+
+    // Indexes of getAudioRouteState()
+    public static final int AR_ROUTE = 0, AR_HOST_VOLUME = 1, AR_FLAGS = 2, AR_HOST_LATENCY_MS = 3,
+            AR_HOST_DELAY_MS = 4, AR_AUDIO_TS0_VIDEO_US = 5;
+    /** Latest AUDIO_ROUTE_STATE from the host, or null. */
+    public static native long[] getAudioRouteState();
+
+    // Indexes of getNetQualityStats()
+    public static final int NQ_JITTER_US = 0, NQ_OWD_QUEUE_US = 1, NQ_OWD_SLOPE_US_PER_S = 2,
+            NQ_GOODPUT_KBPS = 3, NQ_CAPACITY_KBPS = 4, NQ_LOSS_PERMILLE = 5, NQ_FRAMES_LOST = 6;
+    /** Client side network measurements (for the overlay). */
+    public static native int[] getNetQualityStats();
+
+    /** Metrics included in the next NET_REPORT, call every ~250 ms. */
+    public static native void setClientMetrics(int decodeUsP50x10, int renderQueueDepth, int framesDroppedClient,
+                                               int audioOutLatencyMs, int wifiLinkMbps, int wifiRssiDbm, int flags);
+
+    /** clientUs = hostVideoClockUs + offset; Long.MIN_VALUE if not known yet. */
+    public static native long getHostClockOffsetUs();
+
+    /** CLOCK_MONOTONIC microseconds, same clock as System.nanoTime(). */
+    public static native long getMicroseconds();
+
+    /** Smoothed host capture -> client enqueue latency (us) from TIME_SYNC, 0 if unknown. */
+    public static native long getCaptureToEnqueueUs();
+
     public static native void interruptConnection();
 
     public static native void sendExecServerCmd(int cmdId);

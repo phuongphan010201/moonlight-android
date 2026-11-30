@@ -32,6 +32,15 @@ public class StreamConfiguration {
     private boolean persistGamepadsAfterDisconnect;
     private boolean enableUltraLowLatency;
 
+    // Apollo-LL (Smart Quality Auto + Audio Routing)
+    private int apolloClientFeatureFlags;
+    private int qualityMode;
+    private int qualityMinFps;
+    private int qualityMinHeight;
+    private int qualityMaxBitrateKbps;
+    private int audioRoute;
+    private int audioHostVolume;
+
     public static class Builder {
         private StreamConfiguration config = new StreamConfiguration();
         
@@ -40,6 +49,23 @@ public class StreamConfiguration {
             return this;
         }
         
+        /**
+         * Apollo-LL options. Only sent to hosts that advertise Apollo-LL support;
+         * a clientFeatureFlags of 0 disables the extensions entirely.
+         */
+        public StreamConfiguration.Builder setApolloOptions(int clientFeatureFlags, int qualityMode,
+                                                            int minFps, int minHeight, int maxBitrateKbps,
+                                                            int audioRoute, int hostVolume) {
+            config.apolloClientFeatureFlags = clientFeatureFlags;
+            config.qualityMode = qualityMode;
+            config.qualityMinFps = minFps;
+            config.qualityMinHeight = minHeight;
+            config.qualityMaxBitrateKbps = maxBitrateKbps;
+            config.audioRoute = audioRoute;
+            config.audioHostVolume = hostVolume;
+            return this;
+        }
+
         public StreamConfiguration.Builder setRemoteConfiguration(int remote) {
             config.remote = remote;
             return this;
@@ -169,6 +195,10 @@ public class StreamConfiguration {
         this.supportedVideoFormats = MoonBridge.VIDEO_FORMAT_H264;
         this.attachedGamepadMask = 0;
         this.enableUltraLowLatency = false;
+        this.apolloClientFeatureFlags = 0;
+        this.qualityMode = MoonBridge.APOLLO_QUALITY_MODE_OFF;
+        this.audioRoute = MoonBridge.APOLLO_AUDIO_ROUTE_BOTH;
+        this.audioHostVolume = -1;
     }
     
     public int getWidth() {
@@ -258,4 +288,12 @@ public class StreamConfiguration {
     public boolean getEnableUltraLowLatency() {
         return enableUltraLowLatency;
     }
+
+    public int getApolloClientFeatureFlags() { return apolloClientFeatureFlags; }
+    public int getQualityMode() { return qualityMode; }
+    public int getQualityMinFps() { return qualityMinFps; }
+    public int getQualityMinHeight() { return qualityMinHeight; }
+    public int getQualityMaxBitrateKbps() { return qualityMaxBitrateKbps; }
+    public int getAudioRoute() { return audioRoute; }
+    public int getAudioHostVolume() { return audioHostVolume; }
 }

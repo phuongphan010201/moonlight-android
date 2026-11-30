@@ -231,6 +231,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private TextView performanceOverlayBig;
 
     private MediaCodecDecoderRenderer decoderRenderer;
+
+    // Apollo-LL: Smart Quality Auto + Audio Routing
+    private com.limelight.apollo.ApolloLowLatency apolloLowLatency;
+    private com.limelight.binding.audio.AndroidAudioRenderer audioRenderer;
     private boolean reportedCrash;
 
     private WifiManager.WifiLock highPerfWifiLock;
@@ -799,7 +803,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 .setColorSpace(decoderRenderer.getPreferredColorSpace())
                 .setColorRange(decoderRenderer.getPreferredColorRange())
                 .setPersistGamepadsAfterDisconnect(!prefConfig.multiController)
+                // Apollo-LL options (ignored by stock hosts). The negotiated bitrate is the Smart
+                // Quality ceiling; the host lowers it when the network needs it.
+                .setApolloOptions(
+                        com.limelight.apollo.ApolloLowLatency.clientFeatureFlags(decoderRenderer.supportsDynamicResolution()),
+                        prefConfig.smartQualityMode, prefConfig.sqMinFps, prefConfig.sqMinHeight, 0,
+                        com.limelight.apollo.ApolloLowLatency.hostRouteFor(prefConfig.audioRoute),
+                        prefConfig.volumePc)
                 .build();
+
+        apolloLowLatency = new com.limelight.apollo.ApolloLowLatency(this, prefConfig);
 
         // Initialize the connection
         conn = new NvConnection(getApplicationContext(),
@@ -873,8 +886,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 decoderRenderer.setRenderTarget(streamContainer.getSurface());
 
                 // Starten Sie die NvConnection
-                conn.start(new AndroidAudioRenderer(Game.this, prefConfig.playHostAudio),
-                        decoderRenderer, Game.this);
+                // NB: the second argument is "enable audio effects", which disables the low
+                // latency AudioTrack path. It used to receive playHostAudio by mistake.
+                audioRenderer = new AndroidAudioRenderer(Game.this, prefConfig.enableAudioFx);
+                apolloLowLatency.attach(conn, audioRenderer, decoderRenderer);
+                conn.start(audioRenderer, decoderRenderer, Game.this);
             }
         });
 
@@ -3452,6 +3468,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void stopConnection() {
+        if (apolloLowLatency != null) {
+            apolloLowLatency.stop();
+        }
         if (connecting || connected) {
             connecting = connected = false;
             updatePipAutoEnter();
@@ -3686,6 +3705,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 connected = true;
                 connecting = false;
                 updatePipAutoEnter();
+
+                if (apolloLowLatency != null) {
+                    apolloLowLatency.onConnectionStarted();
+                }
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone
@@ -3991,6 +4014,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             return;
         }
         super.onBackPressed();
+    }
+
+    /** Apollo-LL coordinator (null before the stream is configured). */
+    public com.limelight.apollo.ApolloLowLatency getApolloLowLatency() {
+        return apolloLowLatency;
     }
 
     public void sendExecServerCmd(int cmdId) {

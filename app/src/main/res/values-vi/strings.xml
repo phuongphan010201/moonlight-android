@@ -638,4 +638,36 @@
     <!-- New Strings -->
     <string name="title_enable_commit_text">Bật nhập commit-text (vuốt/giọng nói)</string>
     <string name="summary_enable_commit_text">Chuyển tiếp văn bản nhiều ký tự từ bàn phím ảo (gõ vuốt, gợi ý, nhập giọng nói). Có thể gây lỗi với trò chơi yêu cầu nhập từng phím.</string>
+
+    <!-- Apollo-LL: Smart Quality Auto + Audio Routing -->
+    <string name="category_apollo_ll">Apollo Độ trễ thấp</string>
+    <string name="title_smart_quality_mode">Smart Quality Auto</string>
+    <string name="summary_smart_quality_mode">Host tự điều chỉnh bitrate, FEC, FPS và độ phân giải theo mạng theo thời gian thực. Cần host Apollo-LL; bitrate đã chọn trở thành mức trần.</string>
+    <string name="apollo_sq_title">Smart Quality</string>
+    <string name="apollo_sq_mode_aggressive">Ưu tiên độ trễ tuyệt đối</string>
+    <string name="apollo_sq_mode_balanced">Cân bằng</string>
+    <string name="apollo_sq_mode_off">Tắt (bitrate cố định)</string>
+    <string name="title_sq_min_fps">Smart Quality: FPS tối thiểu</string>
+    <string name="summary_sq_min_fps">FPS thấp nhất host được phép hạ xuống khi mạng xấu</string>
+    <string name="title_sq_min_height">Smart Quality: độ phân giải tối thiểu</string>
+    <string name="summary_sq_min_height">Độ phân giải thấp nhất host được phép hạ xuống (cần decoder hỗ trợ adaptive playback)</string>
+    <string name="title_sq_overlay">Hiện chất lượng mạng trên overlay hiệu năng</string>
+    <string name="summary_sq_overlay">RTT, bitrate, FPS, mất gói, jitter, độ trễ hàng đợi và độ trễ audio</string>
+    <string name="apollo_host_default">Theo host</string>
+    <string name="apollo_host_not_supported">Host này không hỗ trợ Smart Quality (cần host Apollo-LL)</string>
+    <string name="title_audio_route">Đầu ra âm thanh</string>
+    <string name="summary_audio_route">Nơi phát âm thanh của stream. Có thể đổi trong lúc stream từ menu game mà không bị gián đoạn.</string>
+    <string name="apollo_audio_route_title">Đầu ra âm thanh</string>
+    <string name="apollo_audio_route_both">Điện thoại + PC</string>
+    <string name="apollo_audio_route_phone">Chỉ loa điện thoại</string>
+    <string name="apollo_audio_route_pc">Chỉ loa máy tính</string>
+    <string name="apollo_audio_route_bluetooth">Thiết bị Bluetooth (điện thoại)</string>
+    <string name="apollo_audio_route_bluetooth_pc">Bluetooth + PC</string>
+    <string name="apollo_audio_host_not_supported">Host này không đổi được loa PC trong lúc stream; chỉ phía điện thoại được đổi</string>
+    <string name="title_volume_phone">Âm lượng điện thoại</string>
+    <string name="summary_volume_phone">Âm lượng stream trên thiết bị này (độc lập với âm lượng hệ thống)</string>
+    <string name="title_volume_pc">Âm lượng loa PC</string>
+    <string name="summary_volume_pc">Âm lượng đường loa PC (host Apollo-LL có virtual audio sink)</string>
+    <string name="title_audio_sync_pc">Đồng bộ loa PC với điện thoại</string>
+    <string name="summary_audio_sync_pc">Trễ loa PC đúng bằng độ trễ audio của điện thoại để tránh vọng tiếng khi cả hai cùng phát trong một phòng</string>
 </resources>

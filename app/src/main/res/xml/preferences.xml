@@ -489,6 +489,73 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="category_apollo_ll"
+        android:title="@string/category_apollo_ll"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            android:defaultValue="1"
+            android:entries="@array/smart_quality_mode_names"
+            android:entryValues="@array/smart_quality_mode_values"
+            android:key="list_smart_quality_mode"
+            android:summary="@string/summary_smart_quality_mode"
+            android:title="@string/title_smart_quality_mode"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="0"
+            android:entries="@array/sq_min_fps_names"
+            android:entryValues="@array/sq_min_fps_values"
+            android:key="list_sq_min_fps"
+            android:summary="@string/summary_sq_min_fps"
+            android:title="@string/title_sq_min_fps"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:defaultValue="0"
+            android:entries="@array/sq_min_height_names"
+            android:entryValues="@array/sq_min_height_values"
+            android:key="list_sq_min_height"
+            android:summary="@string/summary_sq_min_height"
+            android:title="@string/title_sq_min_height"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="checkbox_sq_overlay"
+            android:summary="@string/summary_sq_overlay"
+            android:title="@string/title_sq_overlay"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:entries="@array/audio_route_names"
+            android:entryValues="@array/audio_route_values"
+            android:key="list_audio_route"
+            android:summary="@string/summary_audio_route"
+            android:title="@string/title_audio_route"
+            app:iconSpaceReserved="false" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="100"
+            android:dialogMessage="@string/summary_volume_phone"
+            android:key="seekbar_volume_phone"
+            android:max="100"
+            android:summary="@string/summary_volume_phone"
+            android:text="@string/suffix_percent"
+            android:title="@string/title_volume_phone"
+            app:iconSpaceReserved="false" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="100"
+            android:dialogMessage="@string/summary_volume_pc"
+            android:key="seekbar_volume_pc"
+            android:max="100"
+            android:summary="@string/summary_volume_pc"
+            android:text="@string/suffix_percent"
+            android:title="@string/title_volume_pc"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="checkbox_audio_sync_pc"
+            android:summary="@string/summary_audio_sync_pc"
+            android:title="@string/title_audio_sync_pc"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/category_host_settings"
         app:iconSpaceReserved="false">
         <CheckBoxPreference

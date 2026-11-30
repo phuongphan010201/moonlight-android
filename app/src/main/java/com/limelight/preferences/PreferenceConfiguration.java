@@ -54,6 +54,16 @@ public class PreferenceConfiguration {
     private static final String SOPS_PREF_STRING = "checkbox_enable_sops";
     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
     private static final String HOST_AUDIO_PREF_STRING = "checkbox_host_audio";
+
+    // Apollo-LL: Smart Quality Auto + Audio Routing
+    private static final String SMART_QUALITY_PREF_STRING = "list_smart_quality_mode";
+    private static final String SQ_MIN_FPS_PREF_STRING = "list_sq_min_fps";
+    private static final String SQ_MIN_HEIGHT_PREF_STRING = "list_sq_min_height";
+    private static final String SQ_OVERLAY_PREF_STRING = "checkbox_sq_overlay";
+    private static final String AUDIO_ROUTE_PREF_STRING = "list_audio_route";
+    private static final String VOLUME_PHONE_PREF_STRING = "seekbar_volume_phone";
+    private static final String VOLUME_PC_PREF_STRING = "seekbar_volume_pc";
+    private static final String AUDIO_SYNC_PC_PREF_STRING = "checkbox_audio_sync_pc";
     private static final String DEADZONE_PREF_STRING = "seekbar_deadzone";
     private static final String OSC_OPACITY_PREF_STRING = "seekbar_osc_opacity";
     private static final String LANGUAGE_PREF_STRING = "list_languages";
@@ -247,6 +257,16 @@ public class PreferenceConfiguration {
     public int onscreenKeyboardWidth;
     public String onscreenKeyboardAlignMode;
     public boolean enforceDisplayMode, useVirtualDisplay, enableSops, playHostAudio, disableWarnings, fullScreen;
+
+    // Apollo-LL
+    public int smartQualityMode;  // MoonBridge.APOLLO_QUALITY_MODE_*
+    public int sqMinFps;  // 0 = host default
+    public int sqMinHeight;  // 0 = host default
+    public boolean sqOverlay;
+    public String audioRoute;  // ApolloLowLatency.ROUTE_*
+    public int volumePhone;  // 0-100
+    public int volumePc;  // 0-100
+    public boolean audioSyncPc;
     public ScaleMode videoScaleMode;
     public String language;
     public int renderMode;
@@ -712,6 +732,14 @@ private static int getFramePacingValue(Context context) {
                 Build.FINGERPRINT.contains("PPR1.180610.011/4079208_2235.1395");
     }
 
+    private static int parseIntPref(String value, int fallback) {
+        try {
+            return Integer.parseInt(value);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
     public static PreferenceConfiguration readPreferences(Context context) {
         return readPreferences(context, null);
     }
@@ -885,6 +913,19 @@ private static int getFramePacingValue(Context context) {
         config.enableUltraLowLatency = prefs.getBoolean(ENABLE_ULTRA_LOW_LATENCY_PREF_STRING, DEFAULT_ENABLE_ULTRA_LOW_LATENCY);
         config.enableSops = prefs.getBoolean(SOPS_PREF_STRING, DEFAULT_SOPS);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
+
+        // Apollo-LL
+        config.smartQualityMode = parseIntPref(prefs.getString(SMART_QUALITY_PREF_STRING, "1"), 1);
+        config.sqMinFps = parseIntPref(prefs.getString(SQ_MIN_FPS_PREF_STRING, "0"), 0);
+        config.sqMinHeight = parseIntPref(prefs.getString(SQ_MIN_HEIGHT_PREF_STRING, "0"), 0);
+        config.sqOverlay = prefs.getBoolean(SQ_OVERLAY_PREF_STRING, true);
+        // Default route follows the legacy "play audio on host" checkbox
+        config.audioRoute = prefs.getString(AUDIO_ROUTE_PREF_STRING, config.playHostAudio ? "both" : "phone");
+        config.volumePhone = prefs.getInt(VOLUME_PHONE_PREF_STRING, 100);
+        config.volumePc = prefs.getInt(VOLUME_PC_PREF_STRING, 100);
+        config.audioSyncPc = prefs.getBoolean(AUDIO_SYNC_PC_PREF_STRING, false);
+        // Stock hosts only understand "play audio on host": derive it from the route
+        config.playHostAudio = com.limelight.apollo.ApolloLowLatency.hostPlaysFor(config.audioRoute);
         config.smallIconMode = prefs.getBoolean(SMALL_ICONS_PREF_STRING, getDefaultSmallMode(context));
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);
         config.usbDriver = prefs.getBoolean(USB_DRIVER_PREF_SRING, DEFAULT_USB_DRIVER);

@@ -246,6 +246,46 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return caps.areSizeAndRateSupported(initialWidth, initialHeight, prefs.fps);
     }
 
+    /**
+     * Apollo-LL: whether every decoder we may pick handles mid-stream resolution decreases
+     * (adaptive playback). Smart Quality only lowers the encode resolution when this is true.
+     * Evaluated before the connection starts, so it checks all candidate decoders.
+     */
+    public boolean supportsDynamicResolution() {
+        boolean any = false;
+        if (avcDecoder != null) {
+            if (!MediaCodecHelper.decoderSupportsAdaptivePlayback(avcDecoder, "video/avc")) {
+                return false;
+            }
+            any = true;
+        }
+        if (hevcDecoder != null) {
+            if (!MediaCodecHelper.decoderSupportsAdaptivePlayback(hevcDecoder, "video/hevc")) {
+                return false;
+            }
+            any = true;
+        }
+        if (av1Decoder != null) {
+            if (!MediaCodecHelper.decoderSupportsAdaptivePlayback(av1Decoder, "video/av01")) {
+                return false;
+            }
+            any = true;
+        }
+        return any;
+    }
+
+    /** Apollo-LL: average decode time of the last stats window (ms), 0 if unknown. */
+    public float getRecentDecodeTimeMs() {
+        VideoStats s = lastWindowVideoStats;
+        return (s != null && s.totalFramesReceived > 0) ? (float) s.decoderTimeMs / s.totalFramesReceived : 0f;
+    }
+
+    /** Apollo-LL: frames received but not rendered since the start of the stream. */
+    public int getFramesDroppedByClient() {
+        VideoStats s = globalVideoStats;
+        return s != null ? Math.max(0, s.totalFramesReceived - s.totalFramesRendered) : 0;
+    }
+
     private boolean decoderCanMeetPerformancePointWithHevcAndNotAvc(MediaCodecInfo hevcDecoderInfo, MediaCodecInfo avcDecoderInfo, PreferenceConfiguration prefs) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             MediaCodecInfo.VideoCapabilities avcCaps = avcDecoderInfo.getCapabilitiesForType("video/avc").getVideoCapabilities();
@@ -1874,6 +1914,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                 (float)lastTwo.totalHostProcessingLatency / 10 / lastTwo.framesWithHostProcessingLatency)).append('\n');
                     }
                     sb.append(context.getString(R.string.perf_overlay_dectime, decodeTimeMs));
+                }
+                // Apollo-LL: Smart Quality / audio routing line
+                com.limelight.apollo.ApolloLowLatency apollo = com.limelight.apollo.ApolloLowLatency.active;
+                if (apollo != null) {
+                    String apolloText = apollo.buildOverlayText(prefs.enablePerfOverlayLite);
+                    if (apolloText != null) {
+                        sb.append(prefs.enablePerfOverlayLite ? "\t" : "\n").append(apolloText);
+                    }
                 }
                 String fullLog = sb.toString();
                 if(prefs.enablePerfOverlay) {
