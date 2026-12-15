@@ -23,6 +23,11 @@ on:
       - '**.md'
   pull_request:
   workflow_dispatch:
+  # Publishing a release on GitHub (with a new v* tag) builds the packages
+  # and attaches them to that release.
+  release:
+    types:
+      - published
 
 permissions:
   contents: read
