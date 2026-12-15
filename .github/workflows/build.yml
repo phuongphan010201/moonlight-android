@@ -1,0 +1,122 @@
+---
+# Builds the Artemis client (with the Opalla low-latency extensions) as
+# installable APKs.
+#
+# - Debug APK ("Diana", package com.limelight.noirdebug): always built,
+#   installs next to the official Artemis.
+# - Signed release APK ("Artemis", package com.limelight.noir): only when the
+#   repository has these secrets (Settings -> Secrets and variables -> Actions):
+#     ANDROID_KEYSTORE_BASE64   base64 of a .jks/.keystore file
+#     ANDROID_KEYSTORE_PASSWORD
+#     ANDROID_KEY_ALIAS
+#     ANDROID_KEY_PASSWORD
+# - Pushing a tag like v1.0.0 also publishes a GitHub Release with the APKs.
+name: Build APK
+
+on:
+  push:
+    branches:
+      - apollo-ll
+    tags:
+      - 'v*'
+    paths-ignore:
+      - '**.md'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Android SDK packages
+        run: |
+          ndk=$(sed -n 's/^ *ndkVersion *"\(.*\)"/\1/p' app/build.gradle)
+          sdk=$(sed -n 's/^ *compileSdk *= *\([0-9]*\)/\1/p' app/build.gradle)
+          echo "NDK ${ndk}, compileSdk ${sdk}"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk}" "platforms;android-${sdk}" > /dev/null
+
+      # Keep the debug signing key between runs so a new debug APK installs
+      # over the previous one (GitHub drops caches unused for 7 days).
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleNonRoot_gameDebug
+
+      - name: Build signed release APK
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          OPALLA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OPALLA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          OPALLA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export OPALLA_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$OPALLA_KEYSTORE"
+          ./gradlew --no-daemon assembleNonRoot_gameRelease
+          rm -f "$OPALLA_KEYSTORE"
+
+      - name: Collect APKs
+        run: |
+          mkdir -p artifacts
+          version=$(sed -n 's/^ *versionName *"\(.*\)"/\1/p' app/build.gradle)
+          find app/build/outputs/apk -name '*.apk' | while read -r apk; do
+            name=$(basename "$apk" .apk)              # app-nonRoot_game-arm64-v8a-debug
+            name=${name#app-nonRoot_game-}            # arm64-v8a-debug
+            cp "$apk" "artifacts/Artemis-Opalla-${version}-${name}.apk"
+          done
+          ls -l artifacts
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Artemis-Opalla-APK
+          path: artifacts/
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: Artemis-Opalla-APK
+          path: dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

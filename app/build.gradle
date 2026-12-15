@@ -93,6 +93,21 @@ android {
         }
     }
 
+    // Optional release signing for CI builds (.github/workflows/build.yml).
+    // Only used when OPALLA_KEYSTORE points to a keystore file; local builds
+    // are unaffected.
+    signingConfigs {
+        opalla {
+            def keystorePath = System.getenv('OPALLA_KEYSTORE')
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('OPALLA_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('OPALLA_KEY_ALIAS')
+                keyPassword System.getenv('OPALLA_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ".noirdebug"
@@ -138,6 +153,10 @@ android {
             resValue "string", "app_label", "Artemis"
             resValue "string", "app_label_root", "Artemis (Root)"
             resValue "string", "app_label_game", "Artemis (Game)"
+
+            if (System.getenv('OPALLA_KEYSTORE')) {
+                signingConfig signingConfigs.opalla
+            }
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

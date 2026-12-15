@@ -759,7 +759,7 @@
     <string name="title_sq_overlay">Show network quality in the performance overlay</string>
     <string name="summary_sq_overlay">RTT, bitrate, FPS, packet loss, jitter, queueing delay and audio latency</string>
     <string name="apollo_host_default">Host default</string>
-    <string name="apollo_host_not_supported">This host doesn't support Smart Quality (Opalla host required)</string>
+    <string name="apollo_host_not_supported">This host doesn\'t support Smart Quality (Opalla host required)</string>
     <string name="title_audio_route">Audio output</string>
     <string name="summary_audio_route">Where the stream audio plays. Can be changed during the stream from the game menu without interruption.</string>
     <string name="apollo_audio_route_title">Audio output</string>
@@ -768,12 +768,12 @@
     <string name="apollo_audio_route_pc">PC speakers only</string>
     <string name="apollo_audio_route_bluetooth">Bluetooth device (phone)</string>
     <string name="apollo_audio_route_bluetooth_pc">Bluetooth device + PC</string>
-    <string name="apollo_audio_host_not_supported">This host can't switch its speakers during the stream; only the phone side changed</string>
+    <string name="apollo_audio_host_not_supported">This host can\'t switch its speakers during the stream; only the phone side changed</string>
     <string name="title_volume_phone">Phone volume</string>
     <string name="summary_volume_phone">Stream volume on this device (independent from the system volume)</string>
     <string name="title_volume_pc">PC speaker volume</string>
     <string name="summary_volume_pc">Volume of the PC speaker path (Opalla host with a virtual audio sink)</string>
     <string name="title_audio_sync_pc">Sync PC speakers with the phone</string>
-    <string name="summary_audio_sync_pc">Delay the PC speakers by the phone's audio latency to avoid echo when both play in the same room</string>
+    <string name="summary_audio_sync_pc">Delay the PC speakers by the phone\'s audio latency to avoid echo when both play in the same room</string>
     <string name="suffix_percent">%</string>
 </resources>
