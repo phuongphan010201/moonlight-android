@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.limelight.apollo.AutoStart;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.grid.AppGridAdapter;
@@ -25,6 +26,7 @@ import com.limelight.utils.SpinnerDialog;
 import com.limelight.utils.UiHelper;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -79,6 +81,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
     private final static int CREATE_SHORTCUT_ID = 6;
     private final static int EXPORT_LAUNCHER_FILE_ID = 7;
     private final static int HIDE_APP_ID = 8;
+    private final static int AUTOSTART_ID = 9;
     private final static int START_WITH_VDISPLAY = 20;
     private final static int START_WITH_QUIT_VDISPLAY = 21;
 
@@ -495,6 +498,11 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         }
 
         menu.add(Menu.NONE, EXPORT_LAUNCHER_FILE_ID, 6, getResources().getString(R.string.applist_menu_export_launcher));
+
+        // Tablet / TV receiver: start this app automatically (see AutoStart)
+        menu.add(Menu.NONE, AUTOSTART_ID, 7, getResources().getString(
+                AutoStart.isTarget(this, uuidString, selectedApp.app) ?
+                        R.string.applist_menu_autostart_clear : R.string.applist_menu_autostart_set));
     }
 
     @Override
@@ -616,10 +624,46 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                 return true;
             }
 
+            case AUTOSTART_ID: {
+                if (AutoStart.isTarget(this, uuidString, app.app)) {
+                    AutoStart.clearTarget(this);
+                    Toast.makeText(this, R.string.autostart_cleared_toast, Toast.LENGTH_SHORT).show();
+                } else {
+                    showAutoStartDialog(app.app);
+                }
+                return true;
+            }
+
             default: {
                 return super.onContextItemSelected(item);
             }
         }
+    }
+
+    // Tablet / TV receiver: let the user choose when this app starts by itself
+    private void showAutoStartDialog(final NvApp app) {
+        final ComputerDetails target = computer;
+        if (target == null) {
+            return;
+        }
+        String[] choices = {
+                getString(R.string.autostart_choice_launch),
+                getString(R.string.autostart_choice_launch_and_boot)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.autostart_choose_title, app.getAppName()))
+                .setItems(choices, (dialog, which) -> {
+                    boolean onBoot = which == 1;
+                    AutoStart.setTarget(AppView.this, target, app);
+                    AutoStart.setTriggers(AppView.this, true, onBoot);
+                    Toast.makeText(AppView.this, getString(R.string.autostart_set_toast, app.getAppName()),
+                            Toast.LENGTH_LONG).show();
+                    if (onBoot) {
+                        AutoStart.requestOverlayPermissionIfNeeded(AppView.this);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void updateUiWithServerinfo(final ComputerDetails details) {

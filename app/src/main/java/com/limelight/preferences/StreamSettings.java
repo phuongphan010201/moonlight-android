@@ -50,6 +50,7 @@ import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
+import com.limelight.apollo.AutoStart;
 import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardControllerConfigurationLoader;
 import com.limelight.binding.video.MediaCodecHelper;
 import com.limelight.utils.Dialog;
@@ -332,12 +333,79 @@ public class StreamSettings extends AppCompatActivity {
             initializePreferences();
         }
 
+        @Override
+        public void onResume() {
+            super.onResume();
+            // The app list or the overlay permission screen may have changed these
+            updateAutoStartPreferences();
+        }
+
+        // Tablet / TV receiver auto start (see AutoStart)
+        private void setupAutoStartPreferences() {
+            Preference target = findPreference(AutoStart.PREF_TARGET);
+            if (target != null) {
+                target.setOnPreferenceClickListener(preference -> {
+                    if (AutoStart.getTarget(requireContext()) == null) {
+                        Toast.makeText(requireContext(), R.string.autostart_pick_hint, Toast.LENGTH_LONG).show();
+                        return true;
+                    }
+                    new android.app.AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.title_autostart_target)
+                            .setMessage(R.string.autostart_clear_confirm)
+                            .setPositiveButton(R.string.autostart_clear, (dialog, which) -> {
+                                AutoStart.clearTarget(requireContext());
+                                updateAutoStartPreferences();
+                            })
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                    return true;
+                });
+            }
+
+            Preference onBoot = findPreference(AutoStart.PREF_ON_BOOT);
+            if (onBoot != null) {
+                onBoot.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (Boolean.TRUE.equals(newValue)) {
+                        AutoStart.requestOverlayPermissionIfNeeded(requireActivity());
+                    }
+                    return true;
+                });
+            }
+
+            updateAutoStartPreferences();
+        }
+
+        private void updateAutoStartPreferences() {
+            Preference target = findPreference(AutoStart.PREF_TARGET);
+            if (target == null || getContext() == null) {
+                return;
+            }
+            AutoStart.Target t = AutoStart.getTarget(requireContext());
+            target.setSummary(t == null
+                    ? getString(R.string.summary_autostart_target_none)
+                    : getString(R.string.summary_autostart_target_set, t.appName, t.hostName));
+
+            // The triggers only make sense once an app was chosen
+            CheckBoxPreference onLaunch = findPreference(AutoStart.PREF_ON_LAUNCH);
+            if (onLaunch != null) {
+                onLaunch.setEnabled(t != null);
+                onLaunch.setChecked(AutoStart.isOnLaunchEnabled(requireContext()));
+            }
+            CheckBoxPreference onBoot = findPreference(AutoStart.PREF_ON_BOOT);
+            if (onBoot != null) {
+                onBoot.setEnabled(t != null);
+                onBoot.setChecked(AutoStart.isOnBootEnabled(requireContext()));
+            }
+        }
+
         public void initializePreferences() {
             addPreferencesFromResource(R.xml.preferences);
             PreferenceScreen screen = getPreferenceScreen();
 
             AppCompatActivity activity = (AppCompatActivity) requireActivity();
             PackageManager pm = activity.getPackageManager();
+
+            setupAutoStartPreferences();
 
             // hide on-screen controls category on non touch screen devices
             if (!pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {

@@ -670,4 +670,29 @@
     <string name="summary_volume_pc">Âm lượng đường loa PC (host Opalla có virtual audio sink)</string>
     <string name="title_audio_sync_pc">Đồng bộ loa PC với điện thoại</string>
     <string name="summary_audio_sync_pc">Trễ loa PC đúng bằng độ trễ audio của điện thoại để tránh vọng tiếng khi cả hai cùng phát trong một phòng</string>
+    <!-- Auto start on tablets / TV receivers (com.limelight.apollo.AutoStart) -->
+    <string name="category_autostart">Tự khởi động (tablet / TV làm màn hình nhận)</string>
+    <string name="title_autostart_target">Ứng dụng tự chạy</string>
+    <string name="summary_autostart_target_none">Chưa chọn. Nhấn giữ một ứng dụng trong danh sách và chọn “Tự chạy ứng dụng này”.</string>
+    <string name="summary_autostart_target_set">%1$s trên %2$s. Nhấn để bỏ.</string>
+    <string name="title_autostart_on_launch">Tự vào stream khi mở app</string>
+    <string name="summary_autostart_on_launch">Mở app là tự kết nối tới ứng dụng tự chạy, chờ đến khi PC trực tuyến. Bấm Quay lại trong lúc đang kết nối để huỷ.</string>
+    <string name="title_autostart_on_boot">Tự mở khi bật máy</string>
+    <string name="summary_autostart_on_boot">Tablet hoặc TV khởi động xong là tự mở app và vào stream. Android 10 trở lên cần quyền “Hiển thị trên các ứng dụng khác”.</string>
+    <string name="applist_menu_autostart_set">Tự chạy ứng dụng này</string>
+    <string name="applist_menu_autostart_clear">Bỏ tự chạy ứng dụng này</string>
+    <string name="autostart_choose_title">Tự chạy %1$s</string>
+    <string name="autostart_choice_launch">Khi mở app</string>
+    <string name="autostart_choice_launch_and_boot">Khi mở app và khi bật máy</string>
+    <string name="autostart_set_toast">%1$s sẽ tự chạy</string>
+    <string name="autostart_cleared_toast">Đã bỏ tự chạy</string>
+    <string name="autostart_clear_confirm">Bỏ tự chạy ứng dụng này?</string>
+    <string name="autostart_clear">Bỏ</string>
+    <string name="autostart_pick_hint">Nhấn giữ một ứng dụng trong danh sách và chọn “Tự chạy ứng dụng này”.</string>
+    <string name="autostart_overlay_hint">Hãy bật “Hiển thị trên các ứng dụng khác” để app tự mở được sau khi bật máy</string>
+    <string name="autostart_overlay_unavailable">Máy này không có mục cấp quyền đó. Sau khi khởi động, app sẽ hiện thông báo để bạn nhấn vào.</string>
+    <string name="autostart_waiting_for_host">Đang chờ %1$s trực tuyến…\nBấm Quay lại để huỷ.</string>
+    <string name="autostart_channel_name">Tự khởi động</string>
+    <string name="autostart_notification_title">Nhấn để bắt đầu stream</string>
+    <string name="autostart_notification_text">%1$s trên %2$s</string>
 </resources>

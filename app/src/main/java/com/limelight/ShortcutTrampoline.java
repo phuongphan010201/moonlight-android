@@ -10,10 +10,12 @@ import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.limelight.apollo.AutoStart;
 import com.limelight.computers.ComputerDatabaseManager;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
@@ -51,6 +53,9 @@ public class ShortcutTrampoline extends AppCompatActivity {
     private ArrayList<Intent> intentStack = new ArrayList<>();
 
     private int wakeHostTries = 10;
+    // Auto start (AutoStart.EXTRA_WAIT_FOR_HOST): keep waiting for an offline host
+    private boolean waitForHost;
+    private long lastWolMs;
     private ComputerDetails computer;
     private SpinnerDialog blockingLoadSpinner;
 
@@ -122,6 +127,30 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                     // so fallthrough into the offline error path.
                                     e.printStackTrace();
                                 }
+                            }
+
+                            // Auto start on a tablet / TV receiver: the PC or the Wi-Fi may still be
+                            // starting up, so keep waiting instead of failing. Back cancels.
+                            if (waitForHost && details.state != ComputerDetails.State.ONLINE) {
+                                long now = SystemClock.elapsedRealtime();
+                                if (details.macAddress != null && now - lastWolMs > 15000) {
+                                    lastWolMs = now;
+                                    try {
+                                        WakeOnLanSender.sendWolPacket(computer);
+                                    } catch (IOException e) {
+                                        // No network yet, try again on a later poll
+                                    }
+                                }
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (blockingLoadSpinner != null) {
+                                            blockingLoadSpinner.setMessage(getResources().getString(
+                                                    R.string.autostart_waiting_for_host, computer.name));
+                                        }
+                                    }
+                                });
+                                return;
                             }
 
                             if (details.state != ComputerDetails.State.UNKNOWN) {
@@ -355,6 +384,7 @@ public class ShortcutTrampoline extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        waitForHost = getIntent().getBooleanExtra(AutoStart.EXTRA_WAIT_FOR_HOST, false);
 
         UiHelper.notifyNewRootView(this);
         ComputerDatabaseManager dbManager = new ComputerDatabaseManager(this);
