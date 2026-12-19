@@ -743,4 +743,29 @@
 
     <string name="title_checkbox_full_screen">Enable Full Screen</string>
     <string name="summary_checkbox_full_screen">Hide system bars with immersive mode</string>
+    <!-- Auto start on tablets / TV receivers (com.limelight.apollo.AutoStart) -->
+    <string name="category_autostart">Auto start (tablet / TV receiver)</string>
+    <string name="title_autostart_target">Auto-start app</string>
+    <string name="summary_autostart_target_none">None. Long-press an app in the app list and choose “Auto-start this app”.</string>
+    <string name="summary_autostart_target_set">%1$s on %2$s. Tap to remove.</string>
+    <string name="title_autostart_on_launch">Start streaming when the app opens</string>
+    <string name="summary_autostart_on_launch">Opening the app connects to the auto-start app right away and waits until the PC is online. Press Back while it connects to cancel.</string>
+    <string name="title_autostart_on_boot">Open when the device starts</string>
+    <string name="summary_autostart_on_boot">After the tablet or TV boots, the app opens by itself and starts the stream. Android 10 and newer need the “Display over other apps” permission.</string>
+    <string name="applist_menu_autostart_set">Auto-start this app</string>
+    <string name="applist_menu_autostart_clear">Stop auto-starting this app</string>
+    <string name="autostart_choose_title">Auto-start %1$s</string>
+    <string name="autostart_choice_launch">When the app opens</string>
+    <string name="autostart_choice_launch_and_boot">When the app opens and when the device starts</string>
+    <string name="autostart_set_toast">%1$s will start automatically</string>
+    <string name="autostart_cleared_toast">Auto start removed</string>
+    <string name="autostart_clear_confirm">Stop starting this app automatically?</string>
+    <string name="autostart_clear">Remove</string>
+    <string name="autostart_pick_hint">Long-press an app in the app list and choose “Auto-start this app”.</string>
+    <string name="autostart_overlay_hint">Allow “Display over other apps” so the app can open by itself after the device starts</string>
+    <string name="autostart_overlay_unavailable">This device has no setting for that permission. After a restart the app shows a notification to tap instead.</string>
+    <string name="autostart_waiting_for_host">Waiting for %1$s to come online…\nPress Back to cancel.</string>
+    <string name="autostart_channel_name">Auto start</string>
+    <string name="autostart_notification_title">Tap to start streaming</string>
+    <string name="autostart_notification_text">%1$s on %2$s</string>
 </resources>

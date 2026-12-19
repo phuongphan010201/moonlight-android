@@ -297,6 +297,11 @@ public class EditProfileActivity extends AppCompatActivity {
             if (_pref != null) {
                 _pref.setVisible(false);
             }
+            // Auto start is a device setting, not part of a profile
+            _pref = findPreference(com.limelight.apollo.AutoStart.PREF_CATEGORY);
+            if (_pref != null) {
+                _pref.setVisible(false);
+            }
 
             // Highlight changed preferences
             java.util.Map<String, ?> patch = diff(

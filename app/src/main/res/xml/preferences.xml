@@ -488,6 +488,31 @@
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
+    <!-- Tablet / TV receiver auto start (com.limelight.apollo.AutoStart) -->
+    <PreferenceCategory
+        android:key="category_autostart"
+        android:title="@string/category_autostart"
+        app:iconSpaceReserved="false">
+        <Preference
+            android:key="autostart_target"
+            android:persistent="false"
+            android:summary="@string/summary_autostart_target_none"
+            android:title="@string/title_autostart_target"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="checkbox_autostart_on_launch"
+            android:summary="@string/summary_autostart_on_launch"
+            android:title="@string/title_autostart_on_launch"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="checkbox_autostart_on_boot"
+            android:summary="@string/summary_autostart_on_boot"
+            android:title="@string/title_autostart_on_boot"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:title="@string/category_host_settings"
         app:iconSpaceReserved="false">

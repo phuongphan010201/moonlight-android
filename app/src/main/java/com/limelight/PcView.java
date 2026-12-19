@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.net.UnknownHostException;
 
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.limelight.apollo.AutoStart;
 import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.crypto.AndroidCryptoProvider;
 import com.limelight.computers.ComputerManagerListener;
@@ -264,6 +265,12 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
         } else {
             pendingPairingPin = null;
             pendingPairingPassphrase = null;
+        }
+
+        // Tablet / TV receiver: jump straight into the auto-start stream when the app is
+        // opened from the launcher or after the device boots (see AutoStart)
+        if (pendingPairingAddress == null) {
+            AutoStart.maybeStart(this, savedInstanceState);
         }
     }
 
